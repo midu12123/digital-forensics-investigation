@@ -1,47 +1,47 @@
-# Forense digital: investigação "Operation Deep Fish"
+# Digital forensics: the "Operation Deep Fish" investigation
 
-Scripts e metodologia de uma investigação forense em várias fases, feita na unidade curricular de **Ciber-segurança Forense** do mestrado do Instituto Superior Técnico, em 2026/2027. Projeto de grupo.
+Scripts and methodology from a multi-stage forensic investigation, done for the **Cyber-Security Forensics** course of the MSc at Instituto Superior Técnico (IST), 2026/2027. Group project.
 
-O caso é **fictício** e foi criado pelos docentes, que o mudam todos os anos. Partia de uma página de *phishing* e de um conjunto de ficheiros escondidos, e o objetivo era reconstruir o que aconteceu a partir de provas digitais: imagens de memória e de disco, capturas de rede e ficheiros multimédia.
+The case is **fictional** and was created by the lecturers, who change it every year. It started from a phishing page and a set of hidden files, and the goal was to reconstruct what happened from digital evidence: memory and disk images, network captures and multimedia files.
 
-> **Este repositório não contém as provas do caso.** As imagens de memória e de disco, as capturas de rede, os ficheiros do cenário e os relatórios ficaram de fora, tal como credenciais e chaves recuperadas. Ficam só os scripts e as notas de metodologia. Os scripts precisam das provas originais para correr.
+> **This repository does not contain the case evidence.** The memory and disk images, the network captures, the scenario files and the reports were left out, as were the recovered credentials and keys. Only the scripts and the methodology notes are here. The scripts need the original evidence to run.
 
-## 1. Esteganografia e recuperação de ficheiros
+## 1. Steganography and file recovery
 
 [`1-esteganografia-e-recuperacao/`](1-esteganografia-e-recuperacao)
 
-| Script | Técnica |
+| Script | Technique |
 |---|---|
-| `extrair_lsb_video.py` | Extração de dados escondidos nos **bits menos significativos (LSB)** de píxeis fixos de cada frame de um vídeo, com um cabeçalho de tamanho no primeiro frame |
-| `extract_iceberg_key.py` | Esteganografia no **domínio da frequência**: leitura dos **coeficientes DCT** de um JPEG (ordem *zig-zag*) para recuperar uma chave escondida |
-| `extrai.py` + `gerar_tempos.sh` | Dados codificados nos **tempos entre frames** de um WebP animado (diferenças módulo 256) |
-| `excel_recovery_*.py` | Reconstrução de uma imagem escondida nos valores numéricos de uma folha de cálculo (espaço de cor CIELAB → RGB), com deteção de padrões repetidos |
-| `blank_recovery.sh` | Recuperação de um PNG com os *magic bytes* apagados (análise do cabeçalho com `hexdump` e correção com `dd`) |
-| `generate_worldlists.py` | Geração de dicionários para ataque a *passwords* a partir de legendas recuperadas |
+| `extrair_lsb_video.py` | Extracts data hidden in the **least significant bits (LSB)** of fixed pixels in each frame of a video, with a length header in the first frame |
+| `extract_iceberg_key.py` | Steganography in the **frequency domain**: reads the **DCT coefficients** of a JPEG (zig-zag order) to recover a hidden key |
+| `extrai.py` + `gerar_tempos.sh` | Data encoded in the **frame delays** of an animated WebP (differences modulo 256) |
+| `excel_recovery_*.py` | Rebuilds an image hidden in the numeric values of a spreadsheet (CIELAB → RGB colour space), with detection of repeated patterns |
+| `blank_recovery.sh` | Recovers a PNG whose magic bytes were wiped (header analysis with `hexdump` and repair with `dd`) |
+| `generate_worldlists.py` | Builds password-cracking wordlists from recovered subtitles |
 
-## 2. Forense de memória e de disco
+## 2. Memory and disk forensics
 
 [`2-memoria-e-disco/`](2-memoria-e-disco)
 
-- **Memória RAM de um portátil Windows com Volatility 3** ([`comandos.log`](2-memoria-e-disco/comandos.log)): `pslist`/`pstree`/`psscan`, linhas de comando, rede (`netscan`), *hives* do registo (nome da máquina, fuso horário, *wallpaper*), `hashdump` e `lsadump`, e extração das **chaves BitLocker (FVEK)** da memória.
-- **Disco encriptado com BitLocker**, aberto com **Dislocker** a partir das chaves extraídas. A seguir, extração de artefactos: *hives* SAM/SYSTEM/SECURITY, `NTUSER.DAT`, histórico do browser (SQLite), dados do Discord e *logs* (`copy_and_unmount.sh`, `fix_and_extract.sh`, `parse_browsers_and_chat.sh`).
-- **`recyclebin.py`**: *parser* dos metadados da Reciclagem do Windows 10/11 (registos `$I`), que dá o caminho original, o tamanho e a hora em que o ficheiro foi apagado.
-- **`match_carved.py`**: compara ficheiros recuperados por *carving* com uma lista de **hashes SHA-256** conhecidos.
-- **`pass.py`**: constrói uma *password* a partir de pistas encontradas nas provas.
+- **RAM of a Windows laptop with Volatility 3** ([`comandos.log`](2-memoria-e-disco/comandos.log)): `pslist`/`pstree`/`psscan`, command lines, network (`netscan`), registry hives (computer name, time zone, wallpaper), `hashdump` and `lsadump`, and extraction of the **BitLocker keys (FVEK)** from memory.
+- **BitLocker-encrypted disk**, opened with **Dislocker** using the extracted keys, followed by artefact extraction: SAM/SYSTEM/SECURITY hives, `NTUSER.DAT`, browser history (SQLite), Discord data and logs (`copy_and_unmount.sh`, `fix_and_extract.sh`, `parse_browsers_and_chat.sh`).
+- **`recyclebin.py`**: parser for Windows 10/11 Recycle Bin metadata (`$I` records), giving the original path, size and deletion time.
+- **`match_carved.py`**: matches carved files against a list of known **SHA-256 hashes**.
+- **`pass.py`**: builds a password from clues found in the evidence.
 
-## 3. Forense de rede
+## 3. Network forensics
 
 [`3-rede/`](3-rede)
 
-- Análise de uma captura de várias semanas com **Wireshark/tshark**, incluindo **desencriptação de TLS com o ficheiro de *keylog*** e de TLS em portas não-padrão (`-d tcp.port==8080,tls`).
-- Reconstrução, a partir do tráfego desencriptado, de um **email de *phishing*** (sessão STARTTLS), de **mensagens de chat** (Discord e Mattermost) e de **ficheiros transferidos** (HTTP/2), com verificação por SHA-256 contra ficheiros de fases anteriores.
-- Mapeamento de endereços IP para postos de trabalho e linha temporal das atividades.
-- [`metodologia.md`](3-rede/metodologia.md) tem as notas da análise e [`comandos.log`](3-rede/comandos.log) todos os comandos usados. [`reconstruir_conversa.py`](3-rede/reconstruir_conversa.py) reconstrói as conversas do Mattermost a partir das respostas JSON da API, juntando duplicados e ordenando por canal e hora.
+- Analysis of a multi-week capture with **Wireshark/tshark**, including **TLS decryption with the keylog file** and TLS on non-standard ports (`-d tcp.port==8080,tls`).
+- Reconstruction, from the decrypted traffic, of a **phishing email** (STARTTLS session), **chat messages** (Discord and Mattermost) and **transferred files** (HTTP/2), verified by SHA-256 against files from earlier stages.
+- Mapping of IP addresses to workstations and a timeline of activity.
+- [`metodologia.md`](3-rede/metodologia.md) has the analysis notes (in Portuguese) and [`comandos.log`](3-rede/comandos.log) every command used. [`reconstruir_conversa.py`](3-rede/reconstruir_conversa.py) rebuilds Mattermost conversations from the API's JSON responses, merging duplicates and sorting by channel and time.
 
-## Ferramentas
+## Tools
 
 Volatility 3 · Dislocker · The Sleuth Kit · Wireshark/tshark · SQLite · John the Ripper · Python (Pillow, NumPy, scikit-image, openpyxl, jpeglib) · `hexdump`/`dd`/`shasum`
 
-## Metodologia
+## Methodology
 
-Cada prova foi registada com o seu **SHA-256** (cadeia de custódia). Todos os comandos ficaram registados com a hora em que foram executados, para a análise poder ser repetida. Os resultados de cada fase foram reunidos numa linha temporal e num relatório pericial.
+Every piece of evidence was recorded with its **SHA-256** (chain of custody). All commands were logged with the time they were run, so the analysis can be repeated. The results of each stage were brought together in a timeline and a forensic report.
